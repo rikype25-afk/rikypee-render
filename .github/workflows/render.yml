@@ -1,6 +1,8 @@
 name: Render Ronda Malam Jumat v2 (Full)
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -55,3 +57,7 @@ jobs:
         with:
           name: ronda_malam_jumat_full
           path: out/ronda_malam_jumat_full.mp4
+      - name: Publikasikan MP4 langsung (Release, tanpa zip)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "ronda-v2-$(date +%Y%m%d-%H%M)" out/ronda_malam_jumat_full.mp4 --title "Ronda Malam Jumat v2" --notes "Unduh file MP4 langsung di bagian Assets."
