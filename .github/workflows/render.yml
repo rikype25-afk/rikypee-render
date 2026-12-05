@@ -1,79 +1,63 @@
-name: Render
-
+name: Render Napi dan Brankas (Full)
 on:
   workflow_dispatch:
-    inputs:
-      chunks:
-        description: "Jumlah job paralel (potongan video)"
-        default: "8"
-        required: false
-      crf:
-        description: "Kualitas x264 (lebih kecil = lebih bagus, 16-20)"
-        default: "17"
-        required: false
-      preset:
-        description: "Preset x264"
-        default: "medium"
-        required: false
-
-concurrency:
-  group: render-${{ github.ref }}
-  cancel-in-progress: true
-
+permissions:
+  contents: write
 jobs:
-  plan:
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.m.outputs.matrix }}
-    steps:
-      - id: m
-        env:
-          CHUNKS: ${{ inputs.chunks || '8' }}
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, os
-          n = max(1, min(20, int(os.environ["CHUNKS"])))
-          print("matrix=" + json.dumps({"index": list(range(n))}))
-          PY
-
   render:
-    needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 340
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+      matrix:
+        include:
+          - {i: 0, a: 0, b: 379}
+          - {i: 1, a: 380, b: 759}
+          - {i: 2, a: 760, b: 1139}
+          - {i: 3, a: 1140, b: 1519}
+          - {i: 4, a: 1520, b: 1899}
+          - {i: 5, a: 1900, b: 2275}
+    env:
+      VIDEO: 03_napi
+      REMOTION_LOOK: full
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.11"
-          cache-dependency-path: requirements.txt
-
-      - name: Pasang ffmpeg + dependensi
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y ffmpeg
-          pip install -r requirements.txt
-
-      - name: Render potongan ${{ matrix.index }}
-        env:
-          CHUNKS: ${{ inputs.chunks || '8' }}
-          CRF: ${{ inputs.crf || '17' }}
-          PRESET: ${{ inputs.preset || 'medium' }}
-        run: |
-          # ~2,5 GB RAM per worker; batasi sesuai RAM & CPU runner
-          WORKERS=$(python3 -c "import os; m=int(open('/proc/meminfo').readline().split()[1])//1048576; print(max(1, min(os.cpu_count(), 4, m//3)))")
-          echo "workers=$WORKERS"
-          python render.py --chunks "$CHUNKS" --index ${{ matrix.index }} \
-            --out "$(printf 'seg_%02d.mp4' ${{ matrix.index }})" \
-            --workers "$WORKERS" --crf "$CRF" --preset "$PRESET"
-
+          node-version: 22
+      - run: tar xzf paket.tar.gz
+      - run: npm ci --no-audit --no-fund
+      - name: Pengecekan logika dan framing
+        run: npx tsx --tsconfig src/videos/03_napi/tsconfig.json src/engine/check/gates.ts
+      - name: Render bagian ${{ matrix.i }}
+        run: npx remotion render src/index.ts Video out/part_${{ matrix.i }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --muted --gl=swangle --concurrency=4 --codec=h264 --crf=16 --timeout=900000
       - uses: actions/upload-artifact@v4
         with:
-          name: seg-${{ matrix.index }}
-          path: seg_*.mp4
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
+          name: part_${{ matrix.i }}
+          path: out/part_${{ matrix.i }}.mp4
+  join:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tar xzf paket.tar.gz
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          pattern: part_*
+          merge-multiple: true
+      - name: Pasang ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Gabung video, suara narator, dan SFX
+        run: |
+          mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
+          ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
+          ffmpeg -y -i video_only.mp4 -i public/napi/voice.mp3 -i public/napi/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/napi_dan_brankas.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: napi_dan_brankas
+          path: out/napi_dan_brankas.mp4
+      - name: Publikasikan MP4 langsung (Release, tanpa zip)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "napi_dan_brankas-$(date +%Y%m%d-%H%M)" out/napi_dan_brankas.mp4 --title "Napi dan Brankas" --notes "Unduh file MP4 langsung di bagian Assets."
