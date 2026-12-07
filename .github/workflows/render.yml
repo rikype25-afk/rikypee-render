@@ -1,4 +1,4 @@
-name: Render Jembatan Peredam Bola (Full)
+name: Render Duel Saklar Darurat (Full)
 on:
   workflow_dispatch:
 permissions:
@@ -11,14 +11,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {i: 0, a: 0, b: 228}
-          - {i: 1, a: 229, b: 457}
-          - {i: 2, a: 458, b: 686}
-          - {i: 3, a: 687, b: 915}
-          - {i: 4, a: 916, b: 1144}
-          - {i: 5, a: 1145, b: 1372}
+          - {i: 0, a: 0, b: 301}
+          - {i: 1, a: 302, b: 603}
+          - {i: 2, a: 604, b: 905}
+          - {i: 3, a: 906, b: 1207}
+          - {i: 4, a: 1208, b: 1509}
+          - {i: 5, a: 1510, b: 1810}
     env:
-      VIDEO: 04_jembatan
+      VIDEO: 05_duel
       REMOTION_LOOK: full
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
       - run: tar xzf paket.tar.gz
       - run: npm ci --no-audit --no-fund
       - name: Pengecekan logika dan framing
-        run: npx tsx --tsconfig src/videos/04_jembatan/tsconfig.json src/engine/check/gates.ts
+        run: npx tsx --tsconfig src/videos/05_duel/tsconfig.json src/engine/check/gates.ts
       - name: Render bagian ${{ matrix.i }}
         run: npx remotion render src/index.ts Video out/part_${{ matrix.i }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --muted --gl=swangle --concurrency=4 --codec=h264 --crf=16 --timeout=900000
       - uses: actions/upload-artifact@v4
@@ -52,12 +52,12 @@ jobs:
         run: |
           mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
-          ffmpeg -y -i video_only.mp4 -i public/jembatan/voice.mp3 -i public/jembatan/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/jembatan_peredam_bola.mp4
+          ffmpeg -y -i video_only.mp4 -i public/duel/voice.mp3 -i public/duel/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/duel_saklar_darurat.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: jembatan_peredam_bola
-          path: out/jembatan_peredam_bola.mp4
+          name: duel_saklar_darurat
+          path: out/duel_saklar_darurat.mp4
       - name: Publikasikan MP4 langsung (Release, tanpa zip)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "jembatan_peredam_bola-$(date +%Y%m%d-%H%M)" out/jembatan_peredam_bola.mp4 --title "Jembatan Peredam Bola" --notes "Unduh file MP4 langsung di bagian Assets."
+        run: gh release create "duel_saklar_darurat-$(date +%Y%m%d-%H%M)" out/duel_saklar_darurat.mp4 --title "Duel Saklar Darurat" --notes "Unduh file MP4 langsung di bagian Assets."
