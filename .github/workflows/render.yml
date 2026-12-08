@@ -16,7 +16,7 @@ jobs:
           - {i: 2, a: 672, b: 1007}
           - {i: 3, a: 1008, b: 1343}
           - {i: 4, a: 1344, b: 1679}
-          - {i: 5, a: 1680, b: 2013}
+          - {i: 5, a: 1680, b: 2012}
     env:
       VIDEO: 06_brankas
       REMOTION_LOOK: full
