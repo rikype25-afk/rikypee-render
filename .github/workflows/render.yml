@@ -1,4 +1,4 @@
-name: Render Brankas Koin Kuno (Full)
+name: Render Brankas Kapal Kargo (Full)
 on:
   workflow_dispatch:
 permissions:
@@ -11,14 +11,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {i: 0, a: 0, b: 335}
-          - {i: 1, a: 336, b: 671}
-          - {i: 2, a: 672, b: 1007}
-          - {i: 3, a: 1008, b: 1343}
-          - {i: 4, a: 1344, b: 1679}
-          - {i: 5, a: 1680, b: 2012}
+          - {i: 0, a: 0, b: 260}
+          - {i: 1, a: 261, b: 521}
+          - {i: 2, a: 522, b: 782}
+          - {i: 3, a: 783, b: 1043}
+          - {i: 4, a: 1044, b: 1304}
+          - {i: 5, a: 1305, b: 1562}
     env:
-      VIDEO: 06_brankas
+      VIDEO: 07_kapal
       REMOTION_LOOK: full
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
       - run: tar xzf paket.tar.gz
       - run: npm ci --no-audit --no-fund
       - name: Pengecekan logika dan framing
-        run: npx tsx --tsconfig src/videos/06_brankas/tsconfig.json src/engine/check/gates.ts
+        run: npx tsx --tsconfig src/videos/07_kapal/tsconfig.json src/engine/check/gates.ts
       - name: Render bagian ${{ matrix.i }}
         run: npx remotion render src/index.ts Video out/part_${{ matrix.i }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --muted --gl=swangle --concurrency=4 --codec=h264 --crf=16 --timeout=900000
       - uses: actions/upload-artifact@v4
@@ -52,12 +52,12 @@ jobs:
         run: |
           mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
-          ffmpeg -y -i video_only.mp4 -i public/brankas/voice.mp3 -i public/brankas/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/brankas_koin_kuno.mp4
+          ffmpeg -y -i video_only.mp4 -i public/kapal/voice.mp3 -i public/kapal/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/brankas_kapal_kargo.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: brankas_koin_kuno
-          path: out/brankas_koin_kuno.mp4
+          name: brankas_kapal_kargo
+          path: out/brankas_kapal_kargo.mp4
       - name: Publikasikan MP4 langsung (Release, tanpa zip)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "brankas_koin_kuno-$(date +%Y%m%d-%H%M)" out/brankas_koin_kuno.mp4 --title "Brankas Koin Kuno" --notes "Unduh file MP4 langsung di bagian Assets."
+        run: gh release create "brankas_kapal_kargo-$(date +%Y%m%d-%H%M)" out/brankas_kapal_kargo.mp4 --title "Brankas Kapal Kargo" --notes "Unduh file MP4 langsung di bagian Assets."
