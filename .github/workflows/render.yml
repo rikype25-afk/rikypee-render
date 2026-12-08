@@ -1,4 +1,4 @@
-name: Render Duel Saklar Darurat (Full)
+name: Render Brankas Koin Kuno (Full)
 on:
   workflow_dispatch:
 permissions:
@@ -11,14 +11,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {i: 0, a: 0, b: 301}
-          - {i: 1, a: 302, b: 603}
-          - {i: 2, a: 604, b: 905}
-          - {i: 3, a: 906, b: 1207}
-          - {i: 4, a: 1208, b: 1509}
-          - {i: 5, a: 1510, b: 1810}
+          - {i: 0, a: 0, b: 335}
+          - {i: 1, a: 336, b: 671}
+          - {i: 2, a: 672, b: 1007}
+          - {i: 3, a: 1008, b: 1343}
+          - {i: 4, a: 1344, b: 1679}
+          - {i: 5, a: 1680, b: 2013}
     env:
-      VIDEO: 05_duel
+      VIDEO: 06_brankas
       REMOTION_LOOK: full
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
       - run: tar xzf paket.tar.gz
       - run: npm ci --no-audit --no-fund
       - name: Pengecekan logika dan framing
-        run: npx tsx --tsconfig src/videos/05_duel/tsconfig.json src/engine/check/gates.ts
+        run: npx tsx --tsconfig src/videos/06_brankas/tsconfig.json src/engine/check/gates.ts
       - name: Render bagian ${{ matrix.i }}
         run: npx remotion render src/index.ts Video out/part_${{ matrix.i }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --muted --gl=swangle --concurrency=4 --codec=h264 --crf=16 --timeout=900000
       - uses: actions/upload-artifact@v4
@@ -52,12 +52,12 @@ jobs:
         run: |
           mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
-          ffmpeg -y -i video_only.mp4 -i public/duel/voice.mp3 -i public/duel/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/duel_saklar_darurat.mp4
+          ffmpeg -y -i video_only.mp4 -i public/brankas/voice.mp3 -i public/brankas/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/brankas_koin_kuno.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: duel_saklar_darurat
-          path: out/duel_saklar_darurat.mp4
+          name: brankas_koin_kuno
+          path: out/brankas_koin_kuno.mp4
       - name: Publikasikan MP4 langsung (Release, tanpa zip)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "duel_saklar_darurat-$(date +%Y%m%d-%H%M)" out/duel_saklar_darurat.mp4 --title "Duel Saklar Darurat" --notes "Unduh file MP4 langsung di bagian Assets."
+        run: gh release create "brankas_koin_kuno-$(date +%Y%m%d-%H%M)" out/brankas_koin_kuno.mp4 --title "Brankas Koin Kuno" --notes "Unduh file MP4 langsung di bagian Assets."
