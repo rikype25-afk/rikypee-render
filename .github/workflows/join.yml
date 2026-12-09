@@ -27,12 +27,12 @@ jobs:
         run: |
           mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
-          ffmpeg -y -i video_only.mp4 -i public/kapal/voice.mp3 -i public/kapal/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/brankas_kapal_kargo.mp4
+          ffmpeg -y -i video_only.mp4 -i public/bank/voice.mp3 -i public/bank/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/ruang_simpanan_bank.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: brankas_kapal_kargo
-          path: out/brankas_kapal_kargo.mp4
+          name: ruang_simpanan_bank
+          path: out/ruang_simpanan_bank.mp4
       - name: Publikasikan MP4 langsung (Release, tanpa zip)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "brankas_kapal_kargo-$(date +%Y%m%d-%H%M)" out/brankas_kapal_kargo.mp4 --title "Brankas Kapal Kargo" --notes "Unduh file MP4 langsung di bagian Assets."
+        run: gh release create "ruang_simpanan_bank-$(date +%Y%m%d-%H%M)" out/ruang_simpanan_bank.mp4 --title "Ruang Simpanan Bank" --notes "Unduh file MP4 langsung di bagian Assets."
