@@ -27,12 +27,12 @@ jobs:
         run: |
           mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
-          ffmpeg -y -i video_only.mp4 -i public/mikro/voice.mp3 -i public/mikro/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/mikro_setiap_hit_mengecil.mp4
+          ffmpeg -y -i video_only.mp4 -i public/lava/voice.mp3 -i public/lava/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/lava_blok.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: mikro_setiap_hit_mengecil
-          path: out/mikro_setiap_hit_mengecil.mp4
+          name: lava_blok
+          path: out/lava_blok.mp4
       - name: Publikasikan MP4 langsung (Release, tanpa zip)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "mikro_setiap_hit_mengecil-$(date +%Y%m%d-%H%M)" out/mikro_setiap_hit_mengecil.mp4 --title "Setiap Kena Hit Aku Mengecil" --notes "Unduh file MP4 langsung di bagian Assets."
+        run: gh release create "lava_blok-$(date +%Y%m%d-%H%M)" out/lava_blok.mp4 --title "Setiap Blok Jadi Lava" --notes "Unduh file MP4 langsung di bagian Assets."
