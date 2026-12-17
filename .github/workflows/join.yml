@@ -25,16 +25,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Gabung video, suara narator, dan SFX
         run: |
-          mkdir -p out && for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
+          mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
-          ffmpeg -y -i video_only.mp4 -i public/kastil/sfx.mp3 -map 0:v -map 1:a -c:v libx264 -preset slow -crf 12 -maxrate 80M -bufsize 160M -pix_fmt yuv420p -movflags +faststart -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 192k -shortest out/film_kastil_minecraft.mp4
-          SZ=$(stat -c%s out/film_kastil_minecraft.mp4); echo "ukuran: $SZ byte"
-          if [ "$SZ" -gt 2000000000 ]; then echo "terlalu besar, kompres ulang"; ffmpeg -y -i video_only.mp4 -i public/kastil/sfx.mp3 -map 0:v -map 1:a -c:v libx264 -preset slow -b:v 72M -maxrate 76M -bufsize 152M -pix_fmt yuv420p -movflags +faststart -af "loudnorm=I=-16:TP=-1.5:LRA=11" -c:a aac -b:a 192k -shortest out/film_kastil_minecraft.mp4; fi
+          ffmpeg -y -i video_only.mp4 -i public/mini/voice.mp3 -i public/mini/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/loncat_mini.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: film_kastil_minecraft
-          path: out/film_kastil_minecraft.mp4
+          name: loncat_mini
+          path: out/loncat_mini.mp4
       - name: Publikasikan MP4 langsung (Release, tanpa zip)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "film_kastil_minecraft-$(date +%Y%m%d-%H%M)" out/film_kastil_minecraft.mp4 --title "Film Minecraft Kastil dan Naga" --notes "Unduh file MP4 langsung di bagian Assets."
+        run: gh release create "loncat_mini-$(date +%Y%m%d-%H%M)" out/loncat_mini.mp4 --title "Setiap Kena Hit Ukuranku Mengecil" --notes "Unduh file MP4 langsung di bagian Assets."
