@@ -33,4 +33,4 @@ jobs:
       - name: Publikasikan MP4 langsung (Release, tanpa zip)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "pixar-walk-$(date +%Y%m%d-%H%M)" out/pixar_walk.mp4 --title "Karakter Pixar Berjalan Santai" --notes "Unduh file MP4 langsung di bagian Assets."
+        run: gh release create "pixar-walk-$(date +%Y%m%d-%H%M)" out/pixar_walk.mp4 --repo "$GITHUB_REPOSITORY" --title "Karakter Pixar Berjalan Santai" --notes "Unduh file MP4 langsung di bagian Assets."
