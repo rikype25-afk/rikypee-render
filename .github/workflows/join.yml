@@ -24,7 +24,7 @@ jobs:
       - name: Gabung semua bagian jadi satu MP4
         run: |
           mkdir -p out && rm -f list.txt
-          for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
+          for i in 0 1 2 3 4 5 6 7 8 9 10 11; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy -movflags +faststart out/pixar_walk.mp4
       - uses: actions/upload-artifact@v4
         with:
