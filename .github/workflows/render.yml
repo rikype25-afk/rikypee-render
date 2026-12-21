@@ -1,4 +1,4 @@
-name: Render Kastil dan Celah Nether (Full)
+name: Render Hit Ganjil Genap (Full)
 on:
   workflow_dispatch:
 permissions:
@@ -11,14 +11,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {i: 0, a: 0, b: 697}
-          - {i: 1, a: 698, b: 1395}
-          - {i: 2, a: 1396, b: 2093}
-          - {i: 3, a: 2094, b: 2791}
-          - {i: 4, a: 2792, b: 3489}
-          - {i: 5, a: 3490, b: 4183}
+          - {i: 0, a: 0, b: 104}
+          - {i: 1, a: 105, b: 209}
+          - {i: 2, a: 210, b: 314}
+          - {i: 3, a: 315, b: 419}
+          - {i: 4, a: 420, b: 524}
+          - {i: 5, a: 525, b: 629}
     env:
-      VIDEO: 06_kastil
+      VIDEO: 06_hit
       REMOTION_LOOK: full
     steps:
       - uses: actions/checkout@v4
@@ -28,9 +28,9 @@ jobs:
       - run: tar xzf paket.tar.gz
       - run: npm ci --no-audit --no-fund
       - name: Pengecekan logika dan framing
-        run: npx tsx --tsconfig src/videos/06_kastil/tsconfig.json src/engine/check/gates.ts
+        run: npx tsx --tsconfig src/videos/06_hit/tsconfig.json src/engine/check/gates.ts
       - name: Render bagian ${{ matrix.i }}
-        run: npx remotion render src/index.ts VideoMC out/part_${{ matrix.i }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --muted --props='{"fast":true}' --gl=swangle --concurrency=4 --codec=h264 --crf=16 --timeout=900000
+        run: npx remotion render src/index.ts VideoMCV out/part_${{ matrix.i }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --muted --props='{"fast":true}' --gl=swangle --concurrency=4 --codec=h264 --crf=16 --timeout=900000
       - uses: actions/upload-artifact@v4
         with:
           name: part_${{ matrix.i }}
@@ -52,12 +52,12 @@ jobs:
         run: |
           mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
-          ffmpeg -y -i video_only.mp4 -i public/kastil/voice.mp3 -i public/kastil/sfx.mp3 -filter_complex "[1:a]apad=whole_dur=139.44,volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/kastil_nether.mp4
+          ffmpeg -y -i video_only.mp4 -i public/hit/voice.mp3 -i public/hit/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/hit_ganjil_genap.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: kastil_nether
-          path: out/kastil_nether.mp4
+          name: hit_ganjil_genap
+          path: out/hit_ganjil_genap.mp4
       - name: Publikasikan MP4 langsung (Release, tanpa zip)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "kastil_nether-$(date +%Y%m%d-%H%M)" out/kastil_nether.mp4 --title "Kastil dan Celah Nether" --notes "Unduh file MP4 langsung di bagian Assets."
+        run: gh release create "hit_ganjil_genap-$(date +%Y%m%d-%H%M)" out/hit_ganjil_genap.mp4 --title "Hit Ganjil Genap" --notes "Unduh file MP4 langsung di bagian Assets."
