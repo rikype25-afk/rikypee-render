@@ -1,0 +1,29 @@
+name: Uji Aset Pack
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cari dan buka paket
+        run: |
+          ls -la
+          F=$(find . -type f -iname 'paket*uji*' -not -path './.git/*' | head -n 1)
+          if [ -z "$F" ]; then echo "::error::File paket uji belum ada di repositori. Unggah dulu."; exit 1; fi
+          echo "Memakai: $F"
+          tar xf "$F"
+      - run: npm ci --no-audit --no-fund
+      - run: npx remotion render src/index.ts PackTest out/uji_pack.mp4 --gl=swangle --timeout=900000
+        env:
+          VIDEO: 04_brankas
+      - name: Publikasikan MP4
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "uji-pack-${{ github.run_number }}" out/uji_pack.mp4 --title "Uji aset pack" --notes "Unduh MP4 di Assets."
