@@ -1,4 +1,4 @@
-name: Render Cabin ASMR three.js (10 menit)
+name: Render Penjaga Api (Full)
 on:
   workflow_dispatch:
 permissions:
@@ -6,49 +6,58 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:
-        i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14]
+        include:
+          - {i: 0, a: 0, b: 104}
+          - {i: 1, a: 105, b: 209}
+          - {i: 2, a: 210, b: 314}
+          - {i: 3, a: 315, b: 419}
+          - {i: 4, a: 420, b: 524}
+          - {i: 5, a: 525, b: 629}
+    env:
+      VIDEO: 06_penjaga
+      REMOTION_LOOK: full
     steps:
       - uses: actions/checkout@v4
-      - name: Siapkan
-        run: |
-          tar xzf paket.tar.gz
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install playwright==1.63.0
-          python3 -m playwright install --with-deps chromium
-          g++ -O2 director.cpp -o director
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: tar xzf paket.tar.gz
+      - run: npm ci --no-audit --no-fund
+      - name: Pengecekan logika dan framing
+        run: npx tsx --tsconfig src/videos/06_penjaga/tsconfig.json src/engine/check/gates.ts
       - name: Render bagian ${{ matrix.i }}
-        run: |
-          A=$(( ${{ matrix.i }} * 1200 ))
-          python3 render.py --start $A --end $(( A + 1200 )) --out part_$(printf %02d ${{ matrix.i }}).mp4
+        run: npx remotion render src/index.ts VideoMCV out/part_${{ matrix.i }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --muted --props='{"fast":true}' --gl=swangle --concurrency=4 --codec=h264 --crf=16 --timeout=900000
       - uses: actions/upload-artifact@v4
         with:
           name: part_${{ matrix.i }}
-          path: part_*.mp4
-          retention-days: 3
+          path: out/part_${{ matrix.i }}.mp4
   join:
     needs: render
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: tar xzf paket.tar.gz
       - uses: actions/download-artifact@v4
         with:
           path: parts
           pattern: part_*
           merge-multiple: true
-      - name: Gabung video dan audio
+      - name: Pasang ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Gabung video, suara narator, dan SFX
         run: |
-          tar xzf paket.tar.gz
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          test $(ls parts/part_*.mp4 | wc -l) -eq 15
-          for f in parts/part_*.mp4; do echo "file '$PWD/$f'" >> list.txt; done
-          ffmpeg -v error -y -f concat -safe 0 -i list.txt -i audio.m4a -map 0:v -map 1:a -c copy -movflags +faststart -t 600 cabin_asmr.mp4
-          SIZE=$(stat -c %s cabin_asmr.mp4); echo "Ukuran: $((SIZE/1000000)) MB"
-          test $SIZE -lt 2000000000
-      - name: Publikasikan MP4 ke Releases
+          mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
+          ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
+          ffmpeg -y -i video_only.mp4 -i public/penjaga/voice.mp3 -i public/penjaga/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/penjaga_api.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: penjaga_api
+          path: out/penjaga_api.mp4
+      - name: Publikasikan MP4 langsung (Release, tanpa zip)
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "cabin-asmr-3js-$(date +%Y%m%d-%H%M%S)" cabin_asmr.mp4 --title "Cabin ASMR three.js"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "penjaga_api-$(date +%Y%m%d-%H%M)" out/penjaga_api.mp4 --title "Penjaga Api" --notes "Unduh file MP4 langsung di bagian Assets."
