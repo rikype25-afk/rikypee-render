@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: Nomor run render yang bagiannya sudah berhasil (angka di akhir alamat halaman run)
+        description: Nomor run render (angka di akhir alamat halaman run)
         required: true
 permissions:
   actions: read
@@ -13,26 +13,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: tar xzf paket.tar.gz
       - uses: actions/download-artifact@v4
         with:
           run-id: ${{ inputs.run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ github.token }}
           path: parts
           pattern: part_*
           merge-multiple: true
-      - name: Pasang ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Gabung video, suara narator, dan SFX
+      - name: Gabung video dan audio
         run: |
-          mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
-          ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
-          ffmpeg -y -i video_only.mp4 -i public/bedrock/voice.mp3 -i public/bedrock/sfx.mp3 -filter_complex "[1:a]apad,atrim=0:22.57,asplit=2[v][k];[2:a][k]sidechaincompress=threshold=0.02:ratio=4:attack=20:release=250[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/bedrock_jebol.mp4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bedrock_jebol
-          path: out/bedrock_jebol.mp4
-      - name: Publikasikan MP4 langsung (Release, tanpa zip)
+          N=$(ls parts/part_*.mp4 | wc -l)
+          echo "Bagian ditemukan: $N"
+          test $N -eq 15
+          tar xzf paket.tar.gz
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          for f in parts/part_*.mp4; do echo "file '$PWD/$f'" >> list.txt; done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -i audio.m4a -map 0:v -map 1:a -c copy -movflags +faststart -t 600 cabin_asmr.mp4
+          SIZE=$(stat -c %s cabin_asmr.mp4); echo "Ukuran: $((SIZE/1000000)) MB"
+          test $SIZE -lt 2000000000
+      - name: Publikasikan MP4 ke Releases
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "bedrock_jebol-$(date +%Y%m%d-%H%M)" out/bedrock_jebol.mp4 --title "Bedrock Jebol" --notes "Unduh file MP4 langsung di bagian Assets."
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "cabin-asmr-$(date +%Y%m%d-%H%M%S)" cabin_asmr.mp4 --title "Cabin ASMR 10 menit"

@@ -1,4 +1,4 @@
-name: Render Bedrock Jebol (Full)
+name: Render Cabin ASMR (10 menit)
 on:
   workflow_dispatch:
 permissions:
@@ -6,58 +6,49 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {i: 0, a: 0, b: 112}
-          - {i: 1, a: 113, b: 225}
-          - {i: 2, a: 226, b: 338}
-          - {i: 3, a: 339, b: 451}
-          - {i: 4, a: 452, b: 564}
-          - {i: 5, a: 565, b: 676}
-    env:
-      VIDEO: 06_bedrock
-      REMOTION_LOOK: full
+        i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: tar xzf paket.tar.gz
-      - run: npm ci --no-audit --no-fund
-      - name: Pengecekan logika dan framing
-        run: npx tsx --tsconfig src/videos/06_bedrock/tsconfig.json src/engine/check/gates.ts
+      - name: Siapkan
+        run: |
+          tar xzf paket.tar.gz
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          g++ -O3 -ffast-math -fopenmp -march=native src/render.cpp -o render
       - name: Render bagian ${{ matrix.i }}
-        run: npx remotion render src/index.ts VideoMCV out/part_${{ matrix.i }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --muted --props='{"fast":true}' --gl=swangle --concurrency=4 --codec=h264 --crf=16 --timeout=900000
+        shell: bash
+        run: |
+          set -o pipefail
+          A=$(( ${{ matrix.i }} * 1200 ))
+          ./render --start $A --end $(( A + 1200 )) | ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s 1920x1080 -r 30 -i - \
+            -c:v libx264 -preset medium -crf 20 -maxrate 12M -bufsize 24M -pix_fmt yuv420p -g 60 part_$(printf %02d ${{ matrix.i }}).mp4
       - uses: actions/upload-artifact@v4
         with:
           name: part_${{ matrix.i }}
-          path: out/part_${{ matrix.i }}.mp4
+          path: part_*.mp4
+          retention-days: 3
   join:
     needs: render
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: tar xzf paket.tar.gz
       - uses: actions/download-artifact@v4
         with:
           path: parts
           pattern: part_*
           merge-multiple: true
-      - name: Pasang ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Gabung video, suara narator, dan SFX
+      - name: Gabung video dan audio
         run: |
-          mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
-          ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
-          ffmpeg -y -i video_only.mp4 -i public/bedrock/voice.mp3 -i public/bedrock/sfx.mp3 -filter_complex "[1:a]apad,atrim=0:22.57,asplit=2[v][k];[2:a][k]sidechaincompress=threshold=0.02:ratio=4:attack=20:release=250[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/bedrock_jebol.mp4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bedrock_jebol
-          path: out/bedrock_jebol.mp4
-      - name: Publikasikan MP4 langsung (Release, tanpa zip)
+          tar xzf paket.tar.gz
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          for f in parts/part_*.mp4; do echo "file '$PWD/$f'" >> list.txt; done
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -i audio.m4a -map 0:v -map 1:a -c copy -movflags +faststart -t 600 cabin_asmr.mp4
+          SIZE=$(stat -c %s cabin_asmr.mp4); echo "Ukuran: $((SIZE/1000000)) MB"
+          test $SIZE -lt 2000000000
+      - name: Publikasikan MP4 ke Releases
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "bedrock_jebol-$(date +%Y%m%d-%H%M)" out/bedrock_jebol.mp4 --title "Bedrock Jebol" --notes "Unduh file MP4 langsung di bagian Assets."
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "cabin-asmr-$(date +%Y%m%d-%H%M)" cabin_asmr.mp4 --title "Cabin ASMR 10 menit"
