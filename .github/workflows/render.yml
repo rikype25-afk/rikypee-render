@@ -1,4 +1,4 @@
-name: Render Cabin ASMR (10 menit)
+name: Render Cabin ASMR three.js (10 menit)
 on:
   workflow_dispatch:
 permissions:
@@ -17,14 +17,13 @@ jobs:
         run: |
           tar xzf paket.tar.gz
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          g++ -O3 -ffast-math -fopenmp -march=native src/render.cpp -o render
+          pip install playwright==1.63.0
+          python3 -m playwright install --with-deps chromium
+          g++ -O2 director.cpp -o director
       - name: Render bagian ${{ matrix.i }}
-        shell: bash
         run: |
-          set -o pipefail
           A=$(( ${{ matrix.i }} * 1200 ))
-          ./render --start $A --end $(( A + 1200 )) | ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s 1920x1080 -r 30 -i - \
-            -c:v libx264 -preset medium -crf 20 -maxrate 12M -bufsize 24M -pix_fmt yuv420p -g 60 part_$(printf %02d ${{ matrix.i }}).mp4
+          python3 render.py --start $A --end $(( A + 1200 )) --out part_$(printf %02d ${{ matrix.i }}).mp4
       - uses: actions/upload-artifact@v4
         with:
           name: part_${{ matrix.i }}
@@ -44,6 +43,7 @@ jobs:
         run: |
           tar xzf paket.tar.gz
           sudo apt-get update && sudo apt-get install -y ffmpeg
+          test $(ls parts/part_*.mp4 | wc -l) -eq 15
           for f in parts/part_*.mp4; do echo "file '$PWD/$f'" >> list.txt; done
           ffmpeg -v error -y -f concat -safe 0 -i list.txt -i audio.m4a -map 0:v -map 1:a -c copy -movflags +faststart -t 600 cabin_asmr.mp4
           SIZE=$(stat -c %s cabin_asmr.mp4); echo "Ukuran: $((SIZE/1000000)) MB"
@@ -51,4 +51,4 @@ jobs:
       - name: Publikasikan MP4 ke Releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "cabin-asmr-$(date +%Y%m%d-%H%M)" cabin_asmr.mp4 --title "Cabin ASMR 10 menit"
+        run: gh release create "cabin-asmr-3js-$(date +%Y%m%d-%H%M%S)" cabin_asmr.mp4 --title "Cabin ASMR three.js"
