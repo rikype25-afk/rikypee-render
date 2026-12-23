@@ -1,4 +1,4 @@
-name: Render Penjaga Api v3 (Full)
+name: Render Hit Ganti Senjata Jadi Trap (Full)
 on:
   workflow_dispatch:
 permissions:
@@ -18,7 +18,7 @@ jobs:
           - {i: 4, a: 420, b: 524}
           - {i: 5, a: 525, b: 629}
     env:
-      VIDEO: 06_penjaga
+      VIDEO: 06_trap
       REMOTION_LOOK: full
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
       - run: tar xzf paket.tar.gz
       - run: npm ci --no-audit --no-fund
       - name: Pengecekan logika dan framing
-        run: npx tsx --tsconfig src/videos/06_penjaga/tsconfig.json src/engine/check/gates.ts
+        run: npx tsx --tsconfig src/videos/06_trap/tsconfig.json src/engine/check/gates.ts
       - name: Render bagian ${{ matrix.i }}
         run: npx remotion render src/index.ts VideoMCV out/part_${{ matrix.i }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --muted --props='{"fast":true}' --gl=swangle --concurrency=4 --codec=h264 --crf=16 --timeout=900000
       - uses: actions/upload-artifact@v4
@@ -52,12 +52,12 @@ jobs:
         run: |
           mkdir -p out && for i in 0 1 2 3 4 5; do echo "file '$PWD/parts/part_$i.mp4'" >> list.txt; done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
-          ffmpeg -y -i video_only.mp4 -i public/penjaga/voice.mp3 -i public/penjaga/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/penjaga_api_v3.mp4
+          ffmpeg -y -i video_only.mp4 -i public/trap/voice.mp3 -i public/trap/sfx.mp3 -filter_complex "[1:a]volume=1.0[v];[2:a]volume=0.5[s];[v][s]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[a]" -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -shortest out/hit_ganti_senjata_jadi_trap.mp4
       - uses: actions/upload-artifact@v4
         with:
-          name: penjaga_api_v3
-          path: out/penjaga_api_v3.mp4
+          name: hit_ganti_senjata_jadi_trap
+          path: out/hit_ganti_senjata_jadi_trap.mp4
       - name: Publikasikan MP4 langsung (Release, tanpa zip)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "penjaga_api_v3-$(date +%Y%m%d-%H%M)" out/penjaga_api_v3.mp4 --title "Penjaga Api v3" --notes "Unduh file MP4 langsung di bagian Assets."
+        run: gh release create "hit_ganti_senjata_jadi_trap-$(date +%Y%m%d-%H%M)" out/hit_ganti_senjata_jadi_trap.mp4 --title "Hit Ganti Senjata Jadi Trap" --notes "Unduh file MP4 langsung di bagian Assets."
