@@ -1,4 +1,4 @@
-name: Gabung hasil render (tanpa render ulang)
+name: Gabung Hujan Pagi (tanpa render ulang)
 on:
   workflow_dispatch:
     inputs:
@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: tar xzf paket.tar.gz
+      - run: tar xzf paket_pagi.tar.gz
       - uses: actions/download-artifact@v4
         with:
           run-id: ${{ inputs.run_id }}
@@ -24,8 +24,8 @@ jobs:
       - name: Pasang ffmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Sambung loop 10 menit + suara
-        run: mkdir -p out && python3 scripts/join.py out/hujan_petir_sore.mp4
+        run: mkdir -p out && python3 scripts/join_pagi.py out/hujan_pagi.mp4
       - name: Publikasikan MP4 (Release, tanpa zip)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "hujan-$(date +%Y%m%d-%H%M)" out/hujan_petir_sore.mp4 --title "Hujan Petir Sore" --notes "Unduh MP4 di bagian Assets."
+        run: gh release create "pagi-$(date +%Y%m%d-%H%M)" out/hujan_pagi.mp4 --title "Hujan Pagi" --notes "Unduh MP4 di bagian Assets."
